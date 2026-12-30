@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Секретное сообщение</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070709;
+      color: #f3f4f6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #boot {
+      width: min(92vw, 460px);
+      padding: 24px;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .dim { color: #9ca3af; }
+    .accent { color: #ff3b5c; }
+    .btn {
+      margin-top: 22px;
+      width: 100%;
+      padding: 14px 18px;
+      background: #7f1d2d;
+      color: #fff;
+      border: 1px solid #ff3b5c;
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.99); }
+    .hint { margin-top: 12px; font-size: 12px; color: #6b7280; text-align: center; }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: #050507;
+    }
+    .word {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      user-select: none;
+      pointer-events: none;
+    }
+    .word.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="boot">
+    <div class="dim">[status]</div>
+    <div class="accent">[system] Initializing heart.PROTOCOL_v2.0...</div>
+    <div><span class="dim">[status]</span> READY</div>
+    <div style="margin-top: 18px;">&gt; Секретное сообщение для тебя, открой его</div>
+    <button class="btn" id="openBtn">СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+    <div class="hint">(или просто нажми в любом месте)</div>
+  </div>
+
+  <div id="stage"></div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const phrases = [
+      "I love you", "Я тебя люблю", "Te amo", "Je t'aime", "Ich liebe dich",
+      "Ti amo", "Seni seviyorum", "사랑해", "愛してる", "Eu te amo",
+      "Kocham cię", "Σ' αγαπώ", "Ik hou van jou", "Jag älskar dig", "Anh yêu em"
+    ];
+
+    const palette = ["#ff2a55", "#ff5c7a", "#b91c3c", "#ffd1dc", "#e11d48"];
+    const boot = document.getElementById("boot");
+    const stage = document.getElementById("stage");
+
+    function startHeart() {
+      if (stage.dataset.started) return;
+      stage.dataset.started = "1";
+      boot.style.display = "none";
+      stage.style.display = "block";
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cx = w / 2;
+      const cy = h / 2 - 10;
+      const scale = Math.min(w, h) / 38;
+
+      const points = [];
+      const total = 140;
+      for (let i = 0; i < total; i++) {
+        const t = (Math.PI * 2 * i) / total;
+        const x0 = 16 * Math.pow(Math.sin(t), 3);
+        const y0 = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        const layer = i % 4 === 0 ? 0.68 : 1;
+        points.push({
+          x: cx + x0 * scale * layer,
+          y: cy + y0 * scale * layer,
+          size: i % 5 === 0 ? 11 : 14
+        });
+      }
+
+      points.sort((a, b) => a.y - b.y);
+
+      points.forEach((pt, idx) => {
+        const el = document.createElement("div");
+        el.className = "word";
+        el.textContent = phrases[idx % phrases.length];
+        el.style.left = pt.x + "px";
+        el.style.top = pt.y + "px";
+        el.style.fontSize = pt.size + "px";
+        el.style.color = palette[idx % palette.length];
+        stage.appendChild(el);
+
+        setTimeout(() => el.classList.add("show"), idx * 65);
+      });
+    }
+
+    document.getElementById("openBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      startHeart();
+    });
+    boot.addEventListener("click", startHeart);
+  </script>
+</body>
+</html>
